@@ -2,7 +2,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { parseQuickAdd, formatPaise } from '../lib/quick-add.js';
 import { checkUrl } from '../lib/url-checks.js';
-import { splitPolygon, area, touches } from '../lib/cut.js';
 
 const now = new Date(2026, 11, 31);
 
@@ -40,13 +39,4 @@ test('url checks', () => {
   assert.match(checkUrl('https://google.com@evil.com').checks[1].message, /decoy/);
   assert.equal(checkUrl('not a url'), null);
   assert.equal(checkUrl(''), null);
-});
-
-test('splitting keeps the whole area', () => {
-  const sheet = [[0, 0], [100, 0], [100, 50], [0, 50]];
-  const [a, b] = splitPolygon(sheet, [30, -5], [60, 70]);
-  assert.ok(Math.abs(area(a) + area(b) - 5000) < 1e-6);
-  assert.equal(splitPolygon(sheet, [0, 80], [100, 90]), null);
-  assert.equal(touches(sheet, [-20, 25], [120, 25]), true);
-  assert.equal(touches(sheet, [-20, 90], [120, 90]), false);
 });

@@ -1,6 +1,6 @@
 # portfolio.krinc.in
 
-My portfolio: a cutting mat with working, cut-down versions of the things I build.
+My portfolio: a dead circuit board, a toy car, and the battery on its roof. Drive the power to each project.
 
 **Live:** https://portfolio.krinc.in
 
@@ -9,9 +9,16 @@ npm install
 npm run dev
 ```
 
-- `app/page.js` holds the words, `lib/site.js` the links and release dates.
-- `components/` has one small demo per project. `components/PaperHero.js` is the paper you can cut.
-- `public/kurals/` is taken from [Kuralagam](https://github.com/iKrinc/kuralagam): the Tamil text is in the public
-  domain, the plain English meanings are AI-written and licensed CC BY 4.0.
+## Where things are
 
-`npm test` checks the parsers and the cutting geometry.
+- `game/layout.js`: the map. Eight boards at different heights, the slopes between them, and what is on each one.
+- `game/sim.js`: the driving and the rules, with no drawing code. `tests/game.test.mjs` plays the whole game with it.
+- `game/parts.js`, `game/look.js`: every shape, texture and light, made in code. No model or image files.
+- `game/index.js`: camera, controls, menu and the drawing loop. `game/sound.js`: the sounds, off by default.
+- `game/projects.js`: the words on the boards. `lib/site.js`: links, contacts and release dates.
+- `app/page.js`: the same content as plain text, for search engines and for browsers without 3D or JavaScript.
+
+`lib/quick-add.js` and `lib/url-checks.js` are JavaScript ports from Tracks and SafeSpace, so the Tracks keys and the
+SafeSpace gates run the real rules.
+
+The couplet on the Kuralagam board is Thirukkural 391, which is in the public domain.

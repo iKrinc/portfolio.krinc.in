@@ -1,9 +1,9 @@
-import { Anek_Tamil, Mona_Sans } from 'next/font/google';
+import { Anek_Tamil, Saira } from 'next/font/google';
 import { site } from '@/lib/site';
 import './globals.css';
 
-const mona = Mona_Sans({ subsets: ['latin'], axes: ['wdth'], variable: '--font-mona', display: 'swap' });
-const tamil = Anek_Tamil({ subsets: ['tamil'], variable: '--font-tamil', display: 'swap', preload: false });
+const saira = Saira({ subsets: ['latin'], axes: ['wdth'], variable: '--font-saira', display: 'swap' });
+const tamil = Anek_Tamil({ subsets: ['tamil'], variable: '--font-tamil', display: 'swap' });
 
 export const metadata = {
   metadataBase: new URL(site.url),
@@ -15,11 +15,15 @@ export const metadata = {
   twitter: { card: 'summary_large_image', title: site.title, description: site.description },
 };
 
-export const viewport = { themeColor: '#1D6149' };
+export const viewport = { themeColor: '#06343c', viewportFit: 'cover' };
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="en" className={`${mona.variable} ${tamil.variable}`}>
+    <html lang="en" data-view="none" className={`${saira.variable} ${tamil.variable}`} suppressHydrationWarning>
+      <head>
+        {/* Hides the text page while the game loads. Without JavaScript the text page simply stays. */}
+        <script dangerouslySetInnerHTML={{ __html: "document.documentElement.dataset.view='wait'" }} />
+      </head>
       <body>{children}</body>
     </html>
   );

@@ -14,12 +14,14 @@ Krishna's portfolio. Next.js (App Router), plain JavaScript, plain CSS. No UI or
 
 Everything Krishna ships gets a top-tier, distinctive interface. Review it like a strict senior designer before calling it done.
 
-- Start from the subject, not from a template. Here the page is a tinkerer's cutting mat, and each project keeps
-  its own material: palm leaf, marigold card, terminal, pixel sky.
+- Start from the subject, not from a template. Here the page is a dead circuit board: you drive a toy car
+  carrying the battery, and each project is a component you bring back to life.
 - Prefer something that works over a picture of it. Every demo runs real logic, cut down from the real project.
-- One big idea per page (here, the paper you can cut). Keep everything around it quiet.
+- One big idea per page (here, the drive). Keep everything around it quiet.
 - No fake loaders, hidden cursors or scrollbars, skill percentages, or decorative motion on scroll.
-- Check phone, tablet and desktop screenshots, keyboard use and reduced motion.
+- No cards or pop-ups over the game: words are printed on the boards, and everything else lives behind the Menu button.
+- Every project needs something to do, not a spot to park on. The arrow by the car must always lead to the end.
+- Check phone (portrait and landscape), tablet and desktop screenshots, keyboard use and reduced motion.
 
 ## Content
 
