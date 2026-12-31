@@ -1,6 +1,6 @@
 # Progress list
 
-What is done and what is left. The game is on its branch; `master` is still the old site.
+What is done and what is left. `master` is the live site.
 
 ## 1. Choose the interface (done)
 - [x] Review the live site and the paper-mat draft
@@ -32,7 +32,7 @@ What is done and what is left. The game is on its branch; `master` is still the 
 - [x] A closed lap of ten boards, with lap times: start, tools, work, six projects, contact, and round again
 - [x] A full portfolio: about, tools, work, projects and contact are all stops on the road
 - [x] Zoom per board and per screen shape, plus pinch, wheel, + and -
-- [x] New lettering: Coiny on blocks and signs, Baloo Thambi 2 for reading (it has matching Tamil)
+- [x] New lettering: Tektur on blocks and signs, Anek Tamil for reading. The first pick (Coiny) was too childish
 - [x] Whole laps played on 18 screen sizes, from 320 px phones to ultrawide
 - [x] Reckless players: backwards, into walls, random keys, menu hopping, rewinding mid-fall, turning the phone mid-drive
 
@@ -59,4 +59,4 @@ Bugs those players found, now fixed and tested:
 - [x] Preview image for shared links
 - [ ] Krishna checks: titles, "3+ years", "20 to 35 percent", the tools list, Filo status, any private project to include
 - [ ] Click every live link (the build machine cannot reach krinc.in or vercel.app)
-- [ ] Check the Vercel preview, then merge to master
+- [x] Merged to master

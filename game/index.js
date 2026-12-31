@@ -12,10 +12,10 @@ const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.crea
 
 export async function start(host, { fonts = {}, onText = () => {} } = {}) {
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches; const touch = matchMedia('(pointer: coarse)').matches;
-  const text = fonts.text ?? '"Baloo Thambi 2", sans-serif'; const toy = fonts.toy ?? 'Coiny, sans-serif'; setFonts(text, toy);
+  const text = fonts.text ?? '"Anek Tamil", sans-serif'; const sign = `${fonts.sign ?? 'Tektur'}, ${text}`; setFonts(text, sign); // Tektur has no Tamil letters, so those come from the text font
   const canvas = el('canvas', { className: 'view', tabIndex: 0, ariaLabel: 'Krishna’s portfolio as a toy car game. Drive with the arrow keys. The menu lists every stop and all contact links.' });
   const renderer = new THREE.WebGLRenderer({ canvas, powerPreference: 'high-performance' });
-  await Promise.all([document.fonts.load(`600 40px ${text}`), document.fonts.load(`800 40px ${text}`), document.fonts.load(`40px ${toy}`), document.fonts.load(`40px ${toy}`, 'கற்க')]).catch(() => {});
+  await Promise.all([document.fonts.load(`600 40px ${text}`), document.fonts.load(`800 40px ${text}`), document.fonts.load(`800 40px ${sign}`), document.fonts.load(`800 40px ${text}`, 'கற்க'), document.fonts.load(`600 40px ${text}`, 'கற்க')]).catch(() => {});
   const stop = new AbortController(); const on = (t, type, fn, o = {}) => t.addEventListener(type, fn, { signal: stop.signal, ...o });
 
   /* ---------- Page pieces ---------- */

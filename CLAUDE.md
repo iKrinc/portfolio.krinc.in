@@ -23,7 +23,7 @@ Everything Krishna ships gets a top-tier, distinctive interface. Review it like 
 - The lap is closed and is the whole portfolio: who I am, tools, work, projects, contact, then round again.
 - Every board needs one clear job, and things to knock over where they fit. No collectibles without a purpose.
 - The guide dots must always lead to the end. No arrow by the car.
-- Lettering: Coiny for signs and blocks, Baloo Thambi 2 for reading.
+- Lettering: Tektur (cut like machined metal) for signs and blocks, Anek Tamil for reading. No rounded, childish lettering.
 - Test like a reckless player, not only along the route. Turn every bug found into a test.
 - Check phone (portrait and landscape), tablet and desktop screenshots, keyboard use and reduced motion.
 
