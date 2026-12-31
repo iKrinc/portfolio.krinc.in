@@ -10,6 +10,8 @@ import { createSound } from './sound.js';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)); const ease = (dt, k) => 1 - Math.exp(-dt * k);
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 
+const MARK = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><path d="M11 0h53v53L53 64H0V11z" fill="#c8ff2e"/><path d="M13 11h12v16.500h3.500L42 11h13.500L38.500 31.500l8 9.700a8.500 8.500 0 1 1-8.200 7L28.500 36.500H25V53h-7l-5-5z" fill="#06343c"/><circle cx="46.700" cy="49.500" r="3.300" fill="#c8ff2e"/></svg>')}`; // the same drawing as app/icon.svg
+
 export async function start(host, { fonts = {}, onText = () => {} } = {}) {
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches; const touch = matchMedia('(pointer: coarse)').matches;
   const text = fonts.text ?? '"Anek Tamil", sans-serif'; const sign = `${fonts.sign ?? 'Tektur'}, ${text}`; setFonts(text, sign); // Tektur has no Tamil letters, so those come from the text font
@@ -73,7 +75,7 @@ export async function start(host, { fonts = {}, onText = () => {} } = {}) {
     const go = BOARDS.map((b) => { const p = STOPS.find((q) => q.id === b.id); const did = st.done.includes(b.id) || (b.id === 'contact' && st.ended); const row = el('li', { className: did ? 'on' : '' }, el('button', { type: 'button', textContent: b.id === 'start' ? 'Start' : p.name, onclick: () => { closeMenu(); travel(b.id); } })); if (!['start', 'contact'].includes(b.id)) row.append(el('a', { href: p.links[0][1], target: '_blank', rel: 'noopener', textContent: p.links[0][0] })); return row; });
     const flip = (label, get, set) => { const b = el('button', { type: 'button', className: 'flip', textContent: label }); const show = () => b.setAttribute('aria-pressed', get()); b.onclick = () => { set(); show(); }; show(); return b; };
     menu.replaceChildren(el('div', { className: 'menu-in' },
-      el('header', {}, el('h2', { textContent: 'Krishna' }), el('button', { type: 'button', className: 'close', textContent: 'Back to the board', onclick: closeMenu })),
+      el('header', {}, el('h2', {}, el('img', { src: MARK, alt: '', width: 44, height: 44 }), 'Krishna'), el('button', { type: 'button', className: 'close', textContent: 'Back to the board', onclick: closeMenu })),
       el('nav', { ariaLabel: 'Contact' }, ...STOPS.at(-1).links.filter(([, u]) => u !== '#rewind').map(([t, u]) => el('a', { href: u, textContent: t, ...(u.startsWith('http') ? { target: '_blank', rel: 'noopener' } : {}) }))),
       el('section', {}, el('h3', { textContent: `${st.done.length} of ${TASKS.length} done on lap ${st.lap}` }), el('ul', { className: 'places' }, ...go)),
       el('section', { className: 'side' }, el('h3', { textContent: `Lap time ${clockText(sim.lapTime)}` }),
@@ -82,16 +84,18 @@ export async function start(host, { fonts = {}, onText = () => {} } = {}) {
     if (!menu.open) menu.showModal();
   }
   menuButton.onclick = openMenu;
-  function travel(id) { sim.resume(); showEnd = 0; sim.place(id); lean = 0; idle = 0; userZoom = 1; snap = true; }
-  function doRewind() { showEnd = 0; lean = 0; if (sim.rewind()) skip.hidden = false; else snap = true; } skip.onclick = () => sim.skip();
+  const SHOT = { arrive: 2.1, done: 2.6 }; const BACK = .7; // seconds on a board's screen, then on the way back to the car
+  const showScreen = (id, kind, wait) => shots.push({ id, won: kind === 'done', wait, t: SHOT[kind] + BACK, tap: SHOT[kind] + BACK - .5 }); const noScreens = () => { shots = []; shot = null; };
+  function travel(id) { sim.resume(); noScreens(); if (sim.st.seen.includes(id)) showScreen(id, 'arrive', .5); showEnd = 0; sim.place(id); lean = 0; idle = 0; userZoom = 1; snap = true; }
+  function doRewind() { noScreens(); showEnd = 0; lean = 0; if (sim.rewind()) skip.hidden = false; else snap = true; } skip.onclick = () => sim.skip();
 
   /* ---------- What just happened ---------- */
-  const NAME = Object.fromEntries(STOPS.map((p) => [p.id, p])); const tell = (t) => { live.textContent = t; }; let kick = 0; let jolt = 0; let cheer = 0; let reveal = 0; let drop = calm ? 0 : 1.6; const HOLD = 1.5; const MEET = 4; const LAP = 2.7; let intro = calm ? 0 : LAP + MEET + HOLD; // the opening: the whole lap, then my sign, then the car
+  const NAME = Object.fromEntries(STOPS.map((p) => [p.id, p])); const tell = (t) => { live.textContent = t; }; let kick = 0; let jolt = 0; let cheer = 0; let shots = []; let shot = null; let tapped = false; let drop = calm ? 0 : 1.6; const HOLD = 1.5; const MEET = 4; const LAP = 2.7; let intro = calm ? 0 : LAP + MEET + HOLD; // the opening: the whole lap, then my sign, then the car
   function react(e) {
     sound.play(e, sim.st);
-    if (e.type === 'done') { cheer = 1; tell(`${NAME[e.id].name}: done. ${NAME[e.id].text}`); } if (e.type === 'arrive') reveal = calm ? 0 : 1.7; if (e.type === 'knock') jolt = Math.min(.12, jolt + e.hard * .006); if (e.type === 'fix') world.bugs[e.i].hop = 1; if (e.type === 'lap') { drop = calm ? 0 : 1.6; tell(`Lap ${e.n}. Everything is set up again.`); } if (e.type === 'lost') tell('Missed the jump. Have another go.'); if (e.type === 'arrive' && NAME[e.id]) tell(`${NAME[e.id].name}. ${NAME[e.id].text}`); if (e.type === 'no') tell(`That link is not safe. ${e.why}`); if (e.type === 'land') kick = Math.min(.26, e.hard * .016);
+    if (e.type === 'done') { cheer = 1; tell(`${NAME[e.id].name}: done. ${NAME[e.id].text}`); } if (e.type === 'done') showScreen(e.id, 'done', .45); if (e.type === 'arrive' && !(e.id === 'start' && sim.st.lap === 1)) showScreen(e.id, 'arrive', .15); if (e.type === 'knock') jolt = Math.min(.12, jolt + e.hard * .006); if (e.type === 'fix') world.bugs[e.i].hop = 1; if (e.type === 'lap') { drop = calm ? 0 : 1.6; tell(`Lap ${e.n}. Everything is set up again.`); } if (e.type === 'lost') tell('Missed the jump. Have another go.'); if (e.type === 'arrive' && NAME[e.id]) tell(`${NAME[e.id].name}. ${NAME[e.id].text}`); if (e.type === 'no') tell(`That link is not safe. ${e.why}`); if (e.type === 'land') kick = Math.min(.26, e.hard * .016);
     if (e.type === 'missing') { missing = 4; tell(`Still to do: ${e.missing.map((m) => NAME[m].name).join(', ')}. Drive on, or open the menu.`); } if (e.type === 'balloon') world.balloons[e.i].kick = 1; if (e.type === 'bounce') { const c = world.coils.find((o) => Math.hypot(o.x - e.x, o.z - e.z) < 3.5); if (c) c.kick = 1; }
-    if (e.type === 'end') { held.clear(); press = null; stick.hidden = true; auto = null; // so a key still held down can't skip the ending
+    if (e.type === 'end') { noScreens(); held.clear(); press = null; stick.hidden = true; auto = null; // so a key still held down can't skip the ending
       showEnd = calm ? .1 : 7.5; tell(`Lap done in ${clockText(sim.lapTime)}. Write to hello@krinc.in, rewind to the start, or drive on for another lap.`); } if (e.type === 'rewound') { skip.hidden = true; snap = calm; drop = calm ? 0 : 1.6; tell('Back at the start.'); }
   }
 
@@ -105,11 +109,11 @@ export async function start(host, { fonts = {}, onText = () => {} } = {}) {
     dots.count = n; dots.instanceMatrix.needsUpdate = true;
   }
   function placePins(t, on) {
-    const g = on ? sim.goal() : null; const st = sim.st; const pick = on && !g && sim.board.id === 'safespace';
-    world.pins.forEach(({ o, halo }, i) => { let p = null; if (pick && !st.gates[i]) p = { x: 46.6, z: GATES[i].z, y: 5 }; else if (!i && g) p = { ...g, y: sim.car.y > 38 ? 42 : ground(g.x, g.z, sim.car.y + 5, sim.lift.y) ?? sim.car.y }; const near = p && Math.hypot(p.x - sim.car.x, p.z - sim.car.z) < 1; o.visible = halo.visible = !!p && !near && p.x > (sim.car.y > 38 ? -48 : -999); if (!p) return; o.position.set(p.x, p.y + .5 + (sim.board.id === 'start' || sim.board.id === 'skills' || sim.board.id === 'work' ? 2.2 : .5) * (st.done.includes(sim.board.id) ? .2 : 1) + (calm ? 0 : Math.abs(Math.sin(t * 3.4)) * .7), p.z); halo.position.set(p.x, p.y + .12, p.z); const k = calm ? 0 : (t * 1.1) % 1; halo.scale.setScalar(1 + k); halo.material.opacity = .9 * (1 - k); });
+    const g = on ? sim.goal() : null; const st = sim.st; const pick = on && !g && sim.level === 'safespace';
+    world.pins.forEach(({ o, halo }, i) => { let p = null; if (pick && !st.gates[i]) p = { x: 46.6, z: GATES[i].z, y: 5 }; else if (!i && g) p = { ...g, y: sim.car.y > 38 ? 42 : ground(g.x, g.z, sim.car.y + 5, sim.lift.y) ?? sim.car.y }; const near = p && Math.hypot(p.x - sim.car.x, p.z - sim.car.z) < 1; o.visible = halo.visible = !!p && !near && p.x > (sim.car.y > 38 ? -48 : -999); if (!p) return; o.position.set(p.x, p.y + .5 + (sim.level === 'start' || sim.level === 'skills' || sim.level === 'work' ? 2.2 : .5) * (st.done.includes(sim.level) ? .2 : 1) + (calm ? 0 : Math.abs(Math.sin(t * 3.4)) * .7), p.z); halo.position.set(p.x, p.y + .12, p.z); const k = calm ? 0 : (t * 1.1) % 1; halo.scale.setScalar(1 + k); halo.material.opacity = .9 * (1 - k); });
   }
   let said = ''; const goalText = el('span'); const goalCount = el('b'); task.append(goalText, goalCount);
-  function showTask() { const k = sim.task(); const how = !sim.moved && sim.st.lap === 1 && sim.board.id === 'start' && sim.mode === 'drive' ? (touch ? ' Drag anywhere to drive.' : ' Drive with the arrow keys.') : ''; const s = `${k.text}${how}|${k.of ? `${k.n} of ${k.of}` : ''}`; if (s === said) return; said = s; const [a, b] = s.split('|'); goalText.textContent = a; goalCount.textContent = b; }
+  function showTask() { const k = shot?.won && shot.t > BACK ? { text: `${NAME[shot.id].name}: done` } : sim.task(); const how = !sim.moved && sim.st.lap === 1 && !shot && sim.board.id === 'start' && sim.mode === 'drive' ? (touch ? ' Drag anywhere to drive.' : ' Drive with the arrow keys.') : ''; const s = `${k.text}${how}|${k.of ? `${k.n} of ${k.of}` : ''}`; if (s === said) return; said = s; const [a, b] = s.split('|'); goalText.textContent = a; goalCount.textContent = b; }
 
   /* ---------- Draw the state of the game ---------- */
   let first = true; let dropWas = false; let missing = 0; let day = 1; let endGlow = 0; const lampDay = new THREE.Color(0x10201f); const to = (o, k, v, dt, s = 8) => { o[k] += (v - o[k]) * ease(dt, s); };
@@ -123,7 +127,7 @@ export async function start(host, { fonts = {}, onText = () => {} } = {}) {
 
     for (const { b, lampMat } of Object.values(world.boards)) { const run = st.ended ? 1 : b.id === 'contact' ? 0 : st.done.includes(b.id) ? 1 : 0; const q = world.boards[b.id]; to(q, 'glow', run * (st.ended && !calm ? .75 + .5 * Math.sin(t * 5 - b.rect[0] * .08) : 1), dt, 4); lampMat.color.setRGB(lampDay.r + q.glow * 4.4, lampDay.g + q.glow * 2.1, lampDay.b + q.glow * .5); }
     for (const p of Object.values(world.zones)) {
-      const did = p.id === 'contact' ? st.ended : st.done.includes(p.id); const here = sim.board.id === p.id; const awake = did || (here && p.id !== 'contact'); to(p, 'level', awake ? 1 : 0, dt, 4); if (awake) p.clock += dt; else p.clock = 0;
+      const did = p.id === 'contact' ? st.ended : st.done.includes(p.id); const here = sim.board.id === p.id || shot?.id === p.id; const awake = did || (here && p.id !== 'contact'); to(p, 'level', awake ? 1 : 0, dt, 4); if (awake) p.clock += dt; else p.clock = 0;
       const rate = p.last > t ? -1 : t - p.last; if (p.level > .02 && (rate < 0 || rate > (here ? .05 : .4)) && Math.hypot(p.x - look.x, p.z - look.z) < 45) { p.last = t; p.screen.tick(calm ? 2.9 : p.clock, st); } const flick = p.clock < .6 && !calm ? (Math.sin(p.clock * 70) > -.2 ? 1 : .2) : 1; if (p.screen.m) p.screen.m.emissiveIntensity = p.level * flick * p.screen.glow; p.screen.extra?.(p.clock, did, calm, st);
     }
     world.caps.forEach((k) => { const chosen = st.keys[k.row] === k.word; const over = sim.board.id === 'tracks' && Math.abs(c.x - k.x) < 1.8 && Math.abs(c.z - k.z) < 1.8; to(k.o.position, 'y', over ? -.3 : chosen ? -.16 : 0, dt, 16); to(k.m, 'emissiveIntensity', chosen ? .55 : 0, dt); });
@@ -134,7 +138,7 @@ export async function start(host, { fonts = {}, onText = () => {} } = {}) {
     world.slot.material.emissiveIntensity = st.card === 'carried' ? 2.4 + (calm ? 0 : Math.sin(t * 5) * 1.4) : st.card === 'done' ? 1.4 : .1; missing = Math.max(0, missing - dt); world.tally.forEach((l, i) => { const ok = st.done.includes(TASKS[i]); l.material.emissive.setHex(ok ? 0xffa02a : 0xff2a1a); l.material.emissiveIntensity = ok ? 5 : missing && Math.sin(t * 12) > 0 ? 8 : 0; }); world.dock.material.emissiveIntensity = st.ended ? 5 : st.done.length === TASKS.length ? 2.6 + (calm ? 0 : Math.sin(t * 5) * 1.6) : .2;
     if (drop > 0 && intro <= HOLD) drop = Math.max(0, drop - dt); const letters = drop > 0 || dropWas; if (world.moveBlocks(sim.blocks.list, first || sim.mode === 'rewind' || letters, letters ? (i) => (i < 7 ? intro > HOLD ? 400 : 14 * clamp((drop - .9 + i * .13) / .5, 0, 1) ** 2 : 0) : null)) pose = ''; dropWas = drop > 0; first = false;
     world.boosts.forEach((m) => { m.offset.x = calm ? 0 : -(t * 1.4) % 1; });
-    const guiding = sim.mode === 'drive' && showEnd <= 0 && intro <= 0 && Math.abs(sim.lift.y - sim.lift.to) < .1; runDots(dt, t, guiding && c.grounded); placePins(t, guiding); showTask(); task.hidden = showEnd > 0 || intro > HOLD;
+    const guiding = sim.mode === 'drive' && showEnd <= 0 && intro <= 0 && !shot && Math.abs(sim.lift.y - sim.lift.to) < .1; runDots(dt, t, guiding && c.grounded); placePins(t, guiding); showTask(); task.hidden = showEnd > 0 || intro > HOLD;
     const u = pipe.end.uniforms; if (looks['Glow and film colour']) u.glow.value = 1.1 * clamp(60 / dist, .35, 1); u.tape.value = calm ? 0 : sim.tape; u.time.value = t % 100;
   }
 
@@ -143,25 +147,25 @@ export async function start(host, { fonts = {}, onText = () => {} } = {}) {
   /** The whole lap in one picture. Turned sideways on a tall phone, where it fits better. */
   function lapView(T) { const side = aspect < .8; wantDir.set(side ? 1 : 0, side ? 1.5 : 1, side ? 0 : .8); return [side ? -34 : -44, 6, -18, Math.min(900, Math.max((side ? 100 : 236) / (T * aspect), (side ? 222 : 86) / T))]; }
   function shoot(dt, active) {
-    const c = sim.car; const st = sim.st; const T = 2 * Math.tan((camera.fov * Math.PI) / 360); const wide = (n) => n / (T * aspect); const small = h < 480; const z = world.zones[sim.board.id]; const closeBy = z && Math.abs(c.x - z.x) < 11 && c.z - z.z < 14.5 && Math.abs(c.y - z.y) < 1; const tall = clamp((1.25 - aspect) / .6, 0, 1); if (active && intro < MEET + HOLD + 1.1) intro = 0; intro = Math.max(0, intro - dt); reveal = Math.max(0, reveal - dt);
+    const c = sim.car; const st = sim.st; const T = 2 * Math.tan((camera.fov * Math.PI) / 360); const wide = (n) => n / (T * aspect); const small = h < 480; const facing = shot && shot.t > BACK; const z = world.zones[facing ? shot.id : sim.board.id]; const closeBy = z && Math.abs(c.x - z.x) < 11 && c.z - z.z < 14.5 && Math.abs(c.y - z.y) < 1; const tall = clamp((1.25 - aspect) / .6, 0, 1); if (active && intro < MEET + HOLD + 1.1) intro = 0; intro = Math.max(0, intro - dt);
     idle = active ? 0 : idle + dt; if (active && lean > 0 && lean < 2.6) lean = 0; lean = Math.max(0, lean - dt); const ended = sim.mode === 'end' || (st.ended && sim.board.id === 'contact' && closeBy);
     const zoom = z && sim.mode !== 'fall' && sim.mode !== 'rewind' && closeBy && (lean > 0 || (idle > 1.8 && (st.done.includes(sim.board.id) || st.ended || (Math.abs(c.x - z.x) < 7 && c.z - z.z < 9)) && c.grounded && Math.abs(sim.lift.y - sim.lift.to) < .1) || sim.mode === 'end');
     let tx; let ty; let tz; let td; wantDir.set(0, 1, .92);
     if (showEnd > 0) { showEnd -= dt; [tx, ty, tz, td] = lapView(T); if (active && showEnd < 6) showEnd = 0; }
     else if (intro > HOLD + MEET) { [tx, ty, tz, td] = lapView(T); snap ||= intro > HOLD + MEET + LAP - .3; }
-    else if (zoom || (intro > HOLD && z)) { const last = z.keys.at(-1); const right = Math.max(z.x + 4.6, last.x + last.w / 2 + .5); tx = (z.x - 4.6 + right) / 2; ty = z.y; tz = z.z + 2.7; td = Math.max(wide(right - z.x + 5), 13 / T); }
+    else if (facing || (zoom && !shot) || (intro > HOLD && z)) { const last = z.keys.at(-1); const right = Math.max(z.x + 4.6, last.x + last.w / 2 + .5); tx = (z.x - 4.6 + right) / 2; ty = z.y; tz = z.z + 2.7; td = Math.max(wide(right - z.x + 5), 13 / T); }
     else if (sim.mode === 'fall' || (sim.mode === 'rewind' && sim.falling)) { tx = c.x * .75 - 69 * .25; ty = c.y - 5; tz = c.z * .75 - 31 * .25 + 1; td = Math.max(wide(mix(26, 18, tall)), 21 / T) * userZoom; wantDir.set(0, 1, .42); }
     else { // Follow the car, lean towards the next thing to do, and show as much as this board needs.
-      const g = sim.mode === 'drive' ? sim.goal() ?? (sim.board.id === 'safespace' ? { x: 48, z: c.z } : null) : null; const see = sim.board.id === 'start' && !sim.moved ? mix(30, 26, tall) : mix(...sim.board.see, tall); td = Math.max(wide(see), 17.5 / T) * userZoom; const across = td * T * aspect; const gx = g ? g.x - c.x : 0; const gz = g ? g.z - c.z : 0;
+      const g = sim.mode === 'drive' ? sim.goal() ?? (sim.level === 'safespace' ? { x: 48, z: c.z } : null) : null; const see = sim.board.id === 'start' && !sim.moved ? mix(30, 26, tall) : mix(...sim.board.see, tall); td = Math.max(wide(see), 17.5 / T) * userZoom; const across = td * T * aspect; const gx = g ? g.x - c.x : 0; const gz = g ? g.z - c.z : 0;
       tx = c.x + clamp(gx * .5, -across * .28, across * .28) + c.vx * .12; tz = c.z + clamp(gz * .45, -5.5, 4.5) - mix(4, 3, tall); wantDir.z = mix(.92, .62, tall); ty = c.y; if (sim.board.id === 'start' && !st.done.includes('start')) tx = mix(-90.6, sim.moved ? c.x + across * .2 : -90.4, tall); const { rect: [bx0, , bx1] } = sim.board;
-      if (reveal > 0) { td = Math.max(td, wide(mix(37, 30, tall)), 25 / T); tx = mix(c.x, clamp((bx0 + bx1) / 2, c.x - across * .3, c.x + across * .3), .8); tz -= 2; }
       if (sim.mode === 'rewind') td *= 1.25; else { if (Math.abs(sim.lift.y - sim.lift.to) > .1) td *= 1.35; if (!c.grounded && c.y > -2) td *= 1.12; } }
-    const k = snap ? 1 : ease(dt, showEnd > 0 ? 1.1 : intro > 0 ? 2.4 : zoom ? 3 : sim.mode === 'rewind' ? 7 : 4.4); look.x += (tx - look.x) * k; look.y += (ty - look.y) * (snap ? 1 : ease(dt, showEnd > 0 ? 1.1 : intro > 0 ? 2.4 : 7)); look.z += (tz - look.z) * k; dist += (td - dist) * (snap || !dist ? 1 : ease(dt, showEnd > 0 ? 1.1 : intro > 0 ? 2.4 : 2.6)); dir.lerp(wantDir.normalize(), snap ? 1 : ease(dt, 2.4)).normalize(); snap = false;
+    if (shot && (Math.abs(ty - look.y) > 20 || calm)) snap = true; // the tower is too far to pan to, so cut
+    const k = snap ? 1 : ease(dt, showEnd > 0 ? 1.1 : intro > 0 ? 2.4 : shot ? 4.6 : zoom ? 3 : sim.mode === 'rewind' ? 7 : 4.4); look.x += (tx - look.x) * k; look.y += (ty - look.y) * (snap ? 1 : ease(dt, showEnd > 0 ? 1.1 : intro > 0 ? 2.4 : 7)); look.z += (tz - look.z) * k; dist += (td - dist) * (snap || !dist ? 1 : ease(dt, showEnd > 0 ? 1.1 : intro > 0 ? 2.4 : shot ? 4.2 : 2.6)); dir.lerp(wantDir.normalize(), snap ? 1 : ease(dt, 2.4)).normalize(); snap = false;
     camera.far = Math.max(320, dist * 2.1); camera.near = Math.max(2, dist * .1); camera.updateProjectionMatrix(); camera.position.copy(look).addScaledVector(dir, dist); camera.lookAt(look); camera.updateMatrixWorld();
     const wideShot = dist > 80; const s = wideShot ? clamp(dist * .5, 60, 125) : clamp(dist * .75, 24, 46); const sc = sun.shadow.camera; if (Math.abs(sc.right - s) > 2) { Object.assign(sc, { left: -s, right: s, top: s, bottom: -s, far: wideShot ? 330 : 110 }); sc.updateProjectionMatrix(); } const up = wideShot ? 4.4 : 1.3; sun.target.position.copy(look); sun.position.set(look.x - 13 * up, look.y + 26 * up, look.z - 12 * up);
 
     // Real links, laid exactly over the gold buttons.
-    const meeting = intro > HOLD && intro < HOLD + MEET - 1; const nowZone = z && (meeting || closeBy) && showEnd <= 0 && sim.mode !== 'rewind' && sim.mode !== 'fall' && (meeting || zoom || idle > .5) ? z : null;
+    const meeting = intro > HOLD && intro < HOLD + MEET - 1; const nowZone = z && (meeting || facing || closeBy) && showEnd <= 0 && sim.mode !== 'rewind' && sim.mode !== 'fall' && (meeting || facing || zoom || idle > .5) ? z : null;
     if (nowZone !== zoneShown) { zoneShown = nowZone; linksBox.replaceChildren(...(nowZone?.keys ?? []).map((q) => (q.url === '#rewind' ? el('button', { type: 'button', textContent: 'Rewind to the start', onclick: doRewind }) : el('a', { href: q.url, textContent: q.label, ...(q.url.startsWith('http') ? { target: '_blank', rel: 'noopener' } : {}) })))); }
     if (zoneShown) [...linksBox.children].forEach((a, i) => { const b = zoneShown.keys[i]; const X = []; const Y = []; for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { corner.set(b.x + (sx * b.w) / 2, b.y, b.z + (sz * b.d) / 2).project(camera); X.push(((corner.x + 1) / 2) * w); Y.push(((1 - corner.y) / 2) * h); } const x0 = Math.min(...X); const y0 = Math.min(...Y); const pad = Math.max(0, (44 - (Math.max(...Y) - y0)) / 2); a.style.cssText = `transform:translate(${x0.toFixed(1)}px,${(y0 - pad).toFixed(1)}px);width:${(Math.max(...X) - x0).toFixed(1)}px;height:${(Math.max(...Y) - y0 + pad * 2).toFixed(1)}px`; });
     return zoom || ended;
@@ -169,7 +173,13 @@ export async function start(host, { fonts = {}, onText = () => {} } = {}) {
 
   /* ---------- Loop ---------- */
   let last = performance.now(); let frames = 0; let since = 0; let slow = 0; let pose = ''; let calls = 0; let tris = 0; let clock = 0; sim.dayShown = 1;
-  function tick(dt) { clock += dt; const active = readInput(); if (sim.mode === 'end' && active && showEnd <= 0) sim.resume(); for (const e of sim.step(dt, input)) react(e); if (sim.mode === 'end' && showEnd <= 0) idle = 9; const zoomed = shoot(dt, active); show(dt, clock); return zoomed; }
+  /** A level opens and closes on its screen. The whole game waits, then the camera goes back to the car. */
+  function hold(dt) {
+    if (!shot && shots.length && sim.mode === 'drive' && sim.car.grounded && intro <= 0 && Math.abs(sim.lift.y - sim.lift.to) < .1) { shots[0].wait -= dt; if (shots[0].wait <= 0) { shot = shots.shift(); tapped = false; } }
+    if (!shot) return false; shot.t -= dt; if (tapped && shot.t > BACK && shot.t < shot.tap) shot.t = BACK; tapped = false; if (shot.t <= BACK && shots.length) shot = shots.shift(); if (shot.t <= 0) shot = null; return !!shot;
+  }
+  on(document, 'keydown', (e) => { if (!e.repeat) tapped = true; }); on(canvas, 'pointerdown', () => { tapped = true; });
+  function tick(dt) { clock += dt; if (hold(dt)) { idle = 0; shoot(dt, false); show(dt, clock); return true; } const active = readInput(); if (sim.mode === 'end' && active && showEnd <= 0) sim.resume(); for (const e of sim.step(dt, input)) react(e); if (sim.mode === 'end' && showEnd <= 0) idle = 9; const zoomed = shoot(dt, active); show(dt, clock); return zoomed; }
   function draw() { const c = sim.car; const now = [c.x, c.y, c.z, c.a, look.x, look.y, look.z, sim.lift.y, world.gates[2].open + world.gates[1].open, dist].map((v) => v.toFixed(2)).join(); renderer.shadowMap.needsUpdate = now !== pose; pose = now; renderer.info.reset(); pipe.render(scene, camera, dist, dist * .15); calls = renderer.info.render.calls; tris = renderer.info.render.triangles; }
   renderer.setAnimationLoop((now) => {
     const raw = (now - last) / 1000; last = now; if (host.hidden || document.hidden || menu.open) return; frames += 1; since += raw;
@@ -178,7 +188,7 @@ export async function start(host, { fonts = {}, onText = () => {} } = {}) {
   });
   canvas.focus({ preventScroll: true });
   const api = {
-    sim, world, renderer, scene, camera, pipe, travel, openMenu, closeMenu, endIntro() { intro = 0; drop = 0; snap = true; }, get zoomed() { return userZoom; }, get task() { return said; }, rewind: doRewind, stats: () => ({ calls, tris, dpr, level, fps: Math.round(fps) }),
+    sim, world, renderer, scene, camera, pipe, travel, openMenu, closeMenu, endIntro() { noScreens(); intro = 0; drop = 0; snap = true; }, get zoomed() { return userZoom; }, get task() { return said; }, get shot() { return shot && { id: shot.id, back: shot.t <= BACK }; }, rewind: doRewind, stats: () => ({ calls, tris, dpr, level, fps: Math.round(fps) }),
     run(seconds, drive) { for (let i = 0; i < seconds * 30; i++) { drive?.(sim, input); tick(1 / 30); } return { board: sim.board.id, mode: sim.mode, done: sim.st.done.length }; },
     set auto(f) { auto = f; }, focus() { canvas.focus({ preventScroll: true }); },
     stop() { renderer.setAnimationLoop(null); stop.abort(); watch.disconnect(); sound.stop(); scene.traverse((o) => { o.geometry?.dispose?.(); for (const m of [o.material].flat()) if (m) { m.map?.dispose(); m.dispose(); } }); envTarget.dispose(); pipe.dispose(); renderer.dispose(); host.replaceChildren(); },

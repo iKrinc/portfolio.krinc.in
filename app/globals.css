@@ -47,6 +47,8 @@ button { cursor: pointer; }
 .menu h3 { font-size: 1.125rem; font-weight: 600; margin-bottom: 8px; color: #ffd485; }
 .places { padding: 0; list-style: none; }
 .places li { display: flex; align-items: center; gap: 12px; }
+.menu h2 { display: flex; align-items: center; gap: 14px; }
+.menu h2 img { width: 1.1em; height: 1.1em; }
 .places button { font-family: var(--font-sign, Tektur); flex: 1; min-height: 46px; padding: 0; border: 0; background: none; text-align: left; font-size: 1.3125rem; font-weight: 700; }
 .places button::before { content: ""; display: inline-block; width: 13px; height: 13px; margin-right: 14px; border-radius: 50%; background: #06292f; box-shadow: 0 0 0 3px var(--gold); vertical-align: 1px; }
 .places .on button::before { background: #ff9a2e; }

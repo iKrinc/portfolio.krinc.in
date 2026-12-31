@@ -54,3 +54,21 @@ test('nothing solid stands on a road, and every road has a floor', () => {
   }
 });
 test('the boards form a closed lap and each one has its words', () => { assert.deepEqual(STOPS.map((s) => s.id).sort(), BOARDS.map((b) => b.id).sort()); assert.ok(RAMPS.some((r) => Math.abs(r.rect[0] + 115) < .1 && Math.abs(r.rect[2] + 105) < .1), 'contact does not lead back to the start'); });
+test('an unfinished level keeps the guide, even from the next board', () => {
+  for (const [id, x, z] of [['start', -58, 0], ['skills', -14, 0], ['kuralagam', 44, -29], ['crawlix', -99, -28], ['filo', -122, -6]]) {
+    const s = at(id, x, z); const b = BOARDS.find((o) => inside(o.rect, x, z)); s.car.y = b.y; for (let i = 0; i < 30; i++) s.step(1 / 60);
+    assert.equal(s.board.id, b.id, id); assert.equal(s.level, id); assert.match(s.task().text, /not finished/); const home = BOARDS.find((o) => o.id === id); const g = s.goal(); assert.ok(inside(home.rect, g.x, g.z, 2), `${id} leads to ${g.x},${g.z}`); assert.ok(s.path().every((p) => Number.isFinite(p.x + p.z)));
+    assert.ok(play(s, driver(), 90, (q) => q.st.done.includes(id)) !== null, `${id} cannot be finished after going back`);
+  }
+});
+test('a level is only finished when everything in it is done', () => {
+  const s = createSim(); const seen = {}; play(s, driver(), 240, ended, { onEvent: (e) => { if (e.type === 'done') seen[e.id] = { ...s.st, fell: { ...s.st.fell } }; } });
+  assert.equal(seen.start.fell.start, 7); assert.equal(seen.skills.fell.skills, 10); assert.equal(seen.work.fell.work, 3);
+});
+test('every level opens once and is won once in a lap', () => {
+  const s = createSim(); const log = []; play(s, driver(), 240, ended, { onEvent: (e) => { if (e.type === 'arrive' || e.type === 'done') log.push(`${e.type} ${e.id}`); } });
+  assert.deepEqual(log, [...TASKS.flatMap((t) => [`arrive ${t}`, `done ${t}`]), 'arrive contact']);
+});
+test('the lift stays down until the couplet is complete', () => {
+  const s = at('kuralagam', -18, -32, Math.PI); for (let i = 0; i < 300; i++) s.step(1 / 60, { dir: { x: s.car.x > -23 ? -.4 : 0, z: 0 } }); assert.ok(s.car.y < 12); assert.equal(s.level, 'kuralagam');
+});

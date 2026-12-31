@@ -5,7 +5,7 @@ export function driver({ pace = .8, ahead = 4, wobble = 0, side = 1, slow = 0 } 
     n += 1; const t = n * dt; if (s.mode === 'fall') return { x: Math.sin(t * 1.5), z: Math.cos(t * 1.1) }; if (s.mode !== 'drive') return null;
     if (slow && n % slow) return dir; // a slow phone, or slow hands
     const c = s.car; const gates = [-32, -38.5, -45]; let way;
-    if (s.board.id === 'safespace' && !s.st.done.includes('safespace')) { if (s.st.gates.filter(Boolean).length !== tried) tried = s.st.gates.filter(Boolean).length; const z = gates[tried] ?? -45; way = Math.abs(c.z - z) > 1.2 && c.x > 48 ? [c, { x: 56, z }, { x: 47, z }] : [c, { x: 44, z }]; if (c.x < 55 && Math.abs(c.z - z) > 1.2) way = [c, { x: 56, z: c.z }]; } else way = s.path();
+    if (s.board.id === 'safespace' && s.level === 'safespace' && !s.st.done.includes('safespace')) { if (s.st.gates.filter(Boolean).length !== tried) tried = s.st.gates.filter(Boolean).length; const z = gates[tried] ?? -45; way = Math.abs(c.z - z) > 1.2 && c.x > 48 ? [c, { x: 56, z }, { x: 47, z }] : [c, { x: 44, z }]; if (c.x < 55 && Math.abs(c.z - z) > 1.2) way = [c, { x: 56, z: c.z }]; } else way = s.path();
     if (!way) return null; let left = ahead; let p = way.at(-1);
     for (let i = 1; i < way.length; i++) { const d = Math.hypot(way[i].x - way[i - 1].x, way[i].z - way[i - 1].z); if (d >= left) { p = way[i]; break; } left -= d; }
     const dx = p.x - c.x; const dz = p.z - c.z; const d = Math.hypot(dx, dz) || 1;

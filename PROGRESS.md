@@ -1,6 +1,6 @@
 # Progress list
 
-What is done and what is left. `master` is the live site.
+What is done and what is left. `master` is the release branch; Krishna promotes it in Vercel.
 
 ## 1. Choose the interface (done)
 - [x] Review the live site and the paper-mat draft
@@ -35,6 +35,12 @@ What is done and what is left. `master` is the live site.
 - [x] New lettering: Tektur on blocks and signs, Anek Tamil for reading. The first pick (Coiny) was too childish
 - [x] Whole laps played on 18 screen sizes, from 320 px phones to ultrawide
 - [x] Reckless players: backwards, into walls, random keys, menu hopping, rewinding mid-fall, turning the phone mid-drive
+
+Third round:
+- [x] New logo: a K cut like a circuit trace, in the browser tab, phone icon and menu
+- [x] The game pauses on the board's screen when a level starts and when it is won, then goes back to the car
+- [x] Camera, dots and goal line stay on a level until everything in it is done, even from the next board
+- [ ] Krishna promotes the build to production in Vercel
 
 Bugs those players found, now fixed and tested:
 - [x] Car wedged for good behind capacitors in seven board corners, and in gaps behind parts

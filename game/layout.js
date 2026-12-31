@@ -81,7 +81,7 @@ export const BLOCKS = [
   ...crates('contact', -118.4, -5, [2, 1]),
 ];
 /** How many must fall before a board counts as done. */
-export const FELL = { start: 6, skills: 7, work: 3 };
+export const FELL = { start: 7, skills: 10, work: 3 };
 
 /* ---------- Solid things ---------- */
 export const CHIPS = [[-100.6, -6.4, 4.4, 2.8, 'KRINC|hello'], [-37.4, -8.6, 4.4, 2.8, 'BUILT-IN|Curiosity'], [5.6, -8.8, 4.4, 2.8, 'WCAG|Works for all'], [32, 7.9, 4, 1.8, 'CHAI-20|Runs hot'], [29.8, -9.2, 2.8, 2.6, 'NO-ADS|Ever'], [10.6, -44, 4.6, 3.4, 'CURIOSITY|Always on'], [-13.6, -43, 4, 2.6, 'NO-LOGIN|Ever'], [-83, -43, 4, 2, 'WHY-NOT|Rev 7'], [-100.4, -42.4, 4, 2.8, 'WIP|Hands off'], [-125.6, -41, 3.4, 2.8, 'OFFLINE|Still works']];

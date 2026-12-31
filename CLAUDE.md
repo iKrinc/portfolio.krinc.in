@@ -8,7 +8,7 @@ Krishna's portfolio. Next.js (App Router), plain JavaScript, plain CSS. No UI or
   (`git log --author=Krishna -1 --format=%ae`). Set it with `git config user.name` and `user.email` before committing.
 - Never add a `Co-Authored-By` line to commits or pull requests.
   Vercel refuses to deploy commits by people outside the team. `.claude/settings.json` turns the automatic co-author line off too.
-- `master` is production: merging there deploys the live site.
+- `master` is the release branch. Krishna promotes the build to production in Vercel.
 
 ## Design bar
 
@@ -23,6 +23,9 @@ Everything Krishna ships gets a top-tier, distinctive interface. Review it like 
 - The lap is closed and is the whole portfolio: who I am, tools, work, projects, contact, then round again.
 - Every board needs one clear job, and things to knock over where they fit. No collectibles without a purpose.
 - The guide dots must always lead to the end. No arrow by the car.
+- A level is finished only when everything in it is done. Until then the camera, dots and goal line stay on it.
+- When a level starts and when it is won, the game pauses on that board's screen, then the camera returns to the car.
+- Logo: the lime K whose leg ends in a solder pad (`app/icon.svg`, also in the menu).
 - Lettering: Tektur (cut like machined metal) for signs and blocks, Anek Tamil for reading. No rounded, childish lettering.
 - Test like a reckless player, not only along the route. Turn every bug found into a test.
 - Check phone (portrait and landscape), tablet and desktop screenshots, keyboard use and reduced motion.
