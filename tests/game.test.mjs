@@ -1,60 +1,56 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { BOARDS, BOXES, FENCE, GATES, ROADS, ROUNDS, SPARKS, boardById, ground, inside, toRoad } from '../game/layout.js';
+import { BOARDS, BOXES, DOCK, FENCE, GATES, RAMPS, ROADS, ROUNDS, ground, inside } from '../game/layout.js';
 import { TASKS, createSim, verdict } from '../game/sim.js';
+import { STOPS } from '../game/projects.js';
+import { driver, play } from './driver.mjs';
+import { pockets } from './helpers.mjs';
 
-/** A driver that only follows the arrow the player sees. */
-function follow(sim, seconds, until, seen = []) {
-  let stuck = 0; let last = [0, 0];
-  for (let i = 0; i < seconds * 60; i++) {
-    const g = sim.goal(); let dir = null;
-    if (g) { const dx = g.x - sim.car.x; const dz = g.z - sim.car.z; const d = Math.hypot(dx, dz) || 1; dir = { x: (dx / d) * .7, z: (dz / d) * .7 }; if (stuck > 40) { dir = { x: -dz / d, z: dx / d }; if (stuck > 90) stuck = 0; } }
-    if (sim.mode === 'fall') dir = { x: Math.sin(i / 40), z: Math.cos(i / 55) };
-    seen.push(...sim.step(1 / 60, { dir }).map((e) => e.type));
-    assert.ok([sim.car.x, sim.car.y, sim.car.z, sim.car.v].every(Number.isFinite), 'the car has a real position');
-    if (i % 6 === 0) { const moved = Math.hypot(sim.car.x - last[0], sim.car.z - last[1]); stuck = moved < .05 && sim.mode === 'drive' && Math.abs(sim.lift.y - sim.lift.to) < .1 ? stuck + 6 : stuck > 40 ? stuck + 6 : 0; last = [sim.car.x, sim.car.z]; }
-    if (until(sim)) return i / 60;
+const land = (s) => { for (let i = 0; i < 90; i++) s.step(1 / 60); return s; };
+const at = (id, x, z, a = 0) => { const s = createSim(); s.place(id); land(s); Object.assign(s.car, { x, z, a, v: 0, vx: 0, vz: 0 }); return s; };
+const ended = (s) => s.st.ended;
+
+test('following the guide line finishes a lap, a second lap starts fresh, and rewind undoes everything', () => {
+  const s = createSim(); const home = s.blocks.list.map((o) => [o.b.x, o.b.z]); const events = []; const drive = driver();
+  const t = play(s, drive, 240, ended, { onEvent: (e) => events.push(e.type) });
+  assert.ok(t > 40 && t < 160, `lap took ${t}`); assert.deepEqual([...s.st.done].sort(), [...TASKS].sort()); assert.ok(events.includes('knock') && events.includes('boost') && events.includes('jump')); assert.ok(s.lapTime > 40);
+  s.resume(); assert.ok(play(s, drive, 60, (q) => q.st.lap === 2) !== null, 'the road does not lead back to the start'); assert.deepEqual(s.st.done, []); assert.equal(s.blocks.count('start'), 0);
+  assert.ok(play(s, drive, 240, ended) !== null, 'the second lap cannot be finished');
+  assert.ok(s.rewind()); for (let i = 0; i < 60 * 30 && s.mode === 'rewind'; i++) s.step(1 / 60);
+  assert.equal(s.mode, 'drive'); assert.equal(s.board.id, 'start'); assert.equal(s.st.done.length, 0);
+  s.blocks.list.forEach((o, i) => assert.ok(Math.hypot(o.body.position.x - home[i][0], o.body.position.z - home[i][1]) < .1, `block ${i} did not go back`));
+});
+test('slow phones, shaky hands and small screens can all finish', () => {
+  for (const [o, fps] of [[{ slow: 12, pace: .7 }, 24], [{ wobble: .45 }, 60], [{ pace: .5, side: -1 }, 144]]) assert.ok(play(createSim(), driver(o), 420, ended, { fps }) !== null, JSON.stringify(o));
+});
+test('the lap only ends when every board is done, and says what is missing', () => {
+  const s = at('contact', DOCK.x, DOCK.z); s.step(1 / 60); assert.equal(s.st.ended, false); assert.match(s.task().text, /Still to do: .*Filo/);
+});
+test('there is nowhere to get wedged', () => { for (const b of BOARDS) assert.deepEqual(pockets(b), [], b.id); });
+test('exactly one link is safe, by the real SafeSpace checks', () => { assert.equal(GATES.filter((g) => verdict(g.url).safe).length, 1); });
+test('a wrong link throws the car back, and the guide line never crosses a closed gate', () => {
+  const wrong = GATES.find((g) => !verdict(g.url).safe); const s = at('safespace', 56, wrong.z, Math.PI);
+  for (let i = 0; i < 240; i++) s.step(1 / 60, { dir: { x: -1, z: 0 } }); assert.ok(s.car.x > wrong.x); assert.ok(s.st.gates.includes('no'));
+  const g = createSim(); play(g, driver(), 200, (q) => q.st.done.includes('safespace')); const open = GATES[g.st.gates.indexOf('open')];
+  for (const z of [-30, -34, -41, -46]) { Object.assign(g.car, { x: 54, z }); const w = g.path(); for (let i = 1; i < w.length; i++) if ((w[i - 1].x - 47) * (w[i].x - 47) < 0) assert.ok(Math.abs(w[i].z - open.z) < 2, `crosses at ${w[i].z}`); }
+});
+test('a target straight behind the car is reached, not circled', () => {
+  const s = at('skills', -50, 0); const t = play(s, (q) => { const d = Math.hypot(-56 - q.car.x, 1.5 - q.car.z) || 1; return { x: (-56 - q.car.x) / d, z: (1.5 - q.car.z) / d }; }, 8, (q) => Math.hypot(-56 - q.car.x, 1.5 - q.car.z) < 1); assert.ok(t !== null);
+});
+test('a pile of blocks cannot hold the car', () => {
+  for (const [id, x, far] of [['start', -101, -76], ['skills', -57, -31], ['filo', -100, -119]]) { const z = id === 'filo' ? -31 : 4.6; const s = at(id, x, z, id === 'filo' ? Math.PI : 0); const dir = { x: Math.sign(far - x), z: 0 }; assert.ok(play(s, () => dir, 9, (q) => (q.car.x - far) * dir.x > 0) !== null, id); }
+});
+test('missing the jump puts you back before the ramp', () => {
+  const s = at('work', 13, 4.6); Object.assign(s.car, { x: 20, y: 4, v: 0, vx: 0, grounded: false }); const seen = []; for (let i = 0; i < 180; i++) seen.push(...s.step(1 / 60).map((e) => e.type)); assert.ok(seen.includes('lost')); assert.equal(s.board.id, 'work'); assert.ok(s.car.grounded);
+});
+test('rewinding in the middle of the fall works', () => {
+  const s = at('icarus', -46, -31, Math.PI); play(s, () => ({ x: -1, z: 0 }), 6, (q) => q.mode === 'fall'); assert.equal(s.mode, 'fall'); s.rewind(); s.step(.3); s.skip(); s.step(.1); assert.equal(s.mode, 'drive'); assert.equal(s.board.id, 'start');
+});
+test('nothing solid stands on a road, and every road has a floor', () => {
+  for (const b of BOARDS) for (const pts of ROADS[b.id]) for (let i = 1; i < pts.length; i++) for (let k = 0; k <= 20; k++) {
+    const x = pts[i - 1][0] + ((pts[i][0] - pts[i - 1][0]) * k) / 20; const z = pts[i - 1][1] + ((pts[i][1] - pts[i - 1][1]) * k) / 20; assert.ok(ground(x, z, b.y + 3, 0) !== null, `${b.id} ${x},${z}`);
+    for (const o of BOXES) if (Math.abs(o.y - b.y) < 1.4 && !FENCE.includes(o.r)) assert.ok(!inside(o.r, x, z, .85), `${b.id} box at ${x},${z}`);
+    for (const o of ROUNDS) if (Math.abs(o.y - b.y) < 1.4) assert.ok(Math.hypot(o.x - x, o.z - z) > o.r + .85, `${b.id} round at ${x},${z}`);
   }
-  return null;
-}
-
-test('following the arrow finishes the whole game, then it rewinds to the start', () => {
-  const sim = createSim(); const seen = [];
-  const time = follow(sim, 400, (s) => s.mode === 'end', seen);
-  assert.ok(time, `stopped on ${sim.board.id} at ${sim.car.x.toFixed(1)}, ${sim.car.y.toFixed(1)}, ${sim.car.z.toFixed(1)}; done: ${sim.st.done}`);
-  console.log(`arrow-following driver finished in ${Math.round(time)} s`);
-  assert.deepEqual([...sim.st.done].sort(), [...TASKS].sort());
-  assert.ok(seen.includes('lift') && seen.includes('jump') && !seen.includes('lost'));
-  assert.equal(sim.rewind(), true);
-  let least = 6; const steps = [];
-  for (let i = 0; i < 60 * 25 && sim.mode === 'rewind'; i++) { sim.step(1 / 60); assert.ok(sim.st.done.length <= least); least = sim.st.done.length; steps.push(sim.car.y); }
-  assert.equal(sim.mode, 'drive'); assert.equal(sim.st.done.length, 0); assert.ok(Math.max(...steps) > 40, 'the tape goes back up the tower');
-  assert.ok(Math.hypot(sim.car.x + 4.6, sim.car.z - 4.6) < .1);
-  assert.ok(follow(sim, 400, (s) => s.mode === 'end'), `second time: stopped on ${sim.board.id} at ${sim.car.x}, ${sim.car.y}, ${sim.car.z}; ${sim.mode} ${sim.st.done} lift ${sim.lift.y}`);
 });
-
-test('random driving never escapes the boards or gets stuck in a wall', () => {
-  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  for (const b of BOARDS) {
-    const sim = createSim(); sim.place(b.id); let lost = 0; let keys = { x: 0, y: 1 };
-    for (let i = 0; i < 60 * 60; i++) { if (i % 25 === 0) keys = { x: Math.round(rnd() * 2 - 1), y: rnd() < .75 ? 1 : -1 }; for (const e of sim.step(1 / 60, { keys })) if (e.type === 'lost') lost += 1; if (sim.mode === 'end') sim.resume(); }
-    assert.equal(lost, 0, `fell off ${b.id}`);
-  }
-});
-
-test('the end waits until every project is running', () => {
-  const sim = createSim(); sim.place('contact'); const seen = [];
-  follow(sim, 20, () => false, seen); assert.ok(seen.includes('missing')); assert.equal(sim.st.ended, false);
-});
-
-test('exactly one gate is safe, using the real SafeSpace checks', () => { assert.equal(GATES.filter((g) => verdict(g.url).safe).length, 1); });
-test('nothing solid stands on a road', () => {
-  for (const b of BOARDS) {
-    for (const o of ROUNDS) if (inside(b.rect, o.x, o.z)) assert.ok(toRoad(b.id, o.x, o.z) > o.r + 1.1, `round at ${o.x}, ${o.z}`);
-    for (const { r } of BOXES) if (!FENCE.includes(r) && inside(b.rect, r[0], r[1])) for (let x = r[0]; x <= r[2]; x += .3) for (let z = r[1]; z <= r[3]; z += .3) assert.ok(toRoad(b.id, x, z) > 1.1, `box at ${r}`);
-  }
-});
-test('roads and sparks have something under them', () => {
-  for (const [id, roads] of Object.entries(ROADS)) for (const p of roads.flat()) assert.ok(inside(boardById[id].rect, p[0], p[1], .1), `${id} ${p}`);
-  for (const s of SPARKS) assert.notEqual(ground(s.x, s.z, 99, 9), null, `${s.x}, ${s.z}`);
-});
+test('the boards form a closed lap and each one has its words', () => { assert.deepEqual(STOPS.map((s) => s.id).sort(), BOARDS.map((b) => b.id).sort()); assert.ok(RAMPS.some((r) => Math.abs(r.rect[0] + 115) < .1 && Math.abs(r.rect[2] + 105) < .1), 'contact does not lead back to the start'); });

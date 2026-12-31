@@ -1,5 +1,5 @@
 import Board from '@/components/Board';
-import { PROJECTS } from '@/game/projects';
+import { ABOUT, PROJECTS } from '@/game/projects';
 import { shipped, site } from '@/lib/site';
 
 const person = {
@@ -21,7 +21,15 @@ export default function Home() {
       <Board />
       <article id="text">
         <h1>Krishna</h1>
-        <p className="lead">I’m an engineer. I take things apart, and I build small, free tools.</p>
+        <p className="lead">{ABOUT[0].text}</p>
+        <p className="go">{ABOUT[0].links.map(([label, url]) => <a key={label} href={url}>{label}</a>)}</p>
+        {ABOUT.slice(1).map((p) => (
+          <section key={p.id}>
+            <h2>{p.name}</h2>
+            <p>{p.text}{p.more ? ` ${p.more}` : ''}</p>
+            <p className="go">{p.links.map(([label, url]) => <a key={label} href={url}>{label}</a>)}</p>
+          </section>
+        ))}
         {projects.map((p) => (
           <section key={p.id}>
             <h2>{p.name}</h2>

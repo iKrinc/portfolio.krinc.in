@@ -16,7 +16,7 @@ export default function Board() {
     const text = () => { el.hidden = true; mode('text'); scrollTo(0, 0); back.current.focus(); };
     back.current.onclick = () => { el.hidden = false; mode('game'); game?.focus(); };
     import('@/game/index.js')
-      .then((m) => (gone ? null : m.start(el, { fonts: { text: font('--font-saira'), tamil: font('--font-tamil') }, onText: text })))
+      .then((m) => (gone ? null : m.start(el, { fonts: { toy: font('--font-toy'), text: font('--font-round') }, onText: text })))
       .then((g) => { game = g; if (gone) { g?.stop(); return; } window.board = g; mode('game'); })
       .catch((e) => { console.error(e); el.hidden = true; mode('none'); });
     return () => { gone = true; game?.stop(); };
