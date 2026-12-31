@@ -24,7 +24,8 @@ Everything Krishna ships gets a top-tier, distinctive interface. Review it like 
 - Every board needs one clear job, and things to knock over where they fit. No collectibles without a purpose.
 - The guide dots must always lead to the end. No arrow by the car.
 - A level is finished only when everything in it is done. Until then the camera, dots and goal line stay on it.
-- When a level starts and when it is won, the game pauses on that board's screen, then the camera returns to the car.
+- When a level starts and when it is won, the game pauses on that board's screen, then the camera returns to the car. Icarus has no closing pause: the fall runs straight into Crawlix.
+- The jump is shut, boost and all, until its board is cleared. After that it must always carry the car across.
 - Logo: the lime K whose leg ends in a solder pad (`app/icon.svg`, also in the menu).
 - Lettering: Tektur (cut like machined metal) for signs and blocks, Anek Tamil for reading. No rounded, childish lettering.
 - Test like a reckless player, not only along the route. Turn every bug found into a test.

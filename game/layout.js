@@ -30,8 +30,10 @@ export const RAMPS = [
 ];
 /** The gap you fly across. Miss it and you are put back before the ramp. */
 export const JUMP = { rect: [17, 1.6, 27, 7.6], retry: [-2, 4.6, 0] };
+/** The bar in front of that ramp. It lifts when the work board is cleared. */
+export const BAR = { x: 8.1, z0: 1.4, z1: 7.8 };
 /** Strips that throw the car forward along `a`. */
-export const BOOSTS = [{ rect: [-54, 3, -49, 6.2], y: 3, a: 0, v: 15 }, { rect: [8.6, 1.8, 17, 7.4], y: 6, a: 0, v: 16.5 }, { rect: [-43.4, -33, -38.4, -29], y: 42, a: Math.PI, v: 13 }];
+export const BOOSTS = [{ rect: [-54, 3, -49, 6.2], y: 3, a: 0, v: 15 }, { rect: [8.6, 1.8, 17, 7.4], y: 6, a: 0, v: 16.5, after: 'work' }, { rect: [-43.4, -33, -38.4, -29], y: 42, a: Math.PI, v: 13 }];
 export const LIFT = { rect: [-26, -35, -20, -29], low: 9, high: 42 };
 export const LEDGE = { x: -48, z0: -34, z1: -28 }; // where you jump off
 

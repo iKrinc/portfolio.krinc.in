@@ -72,3 +72,17 @@ test('every level opens once and is won once in a lap', () => {
 test('the lift stays down until the couplet is complete', () => {
   const s = at('kuralagam', -18, -32, Math.PI); for (let i = 0; i < 300; i++) s.step(1 / 60, { dir: { x: s.car.x > -23 ? -.4 : 0, z: 0 } }); assert.ok(s.car.y < 12); assert.equal(s.level, 'kuralagam');
 });
+test('the jump stays shut until the work board is cleared', () => {
+  for (const [x, z, v] of [[-14, 1.2, 0], [5, 4.6, 13], [5, 7.2, 13], [13, 4.6, 0], [15.5, 3, 13], [10, 1, 5], [14.5, 8.4, 8]]) {
+    const s = at('work', x, z); s.st = { ...s.st, fell: { ...s.st.fell, work: 2 } }; s.blocks.list.filter((o) => o.b.kind === 'slow').forEach((o) => { o.body.position.y = -15.9; o.down = o.b.label !== 'Huge image'; }); s.blocks.list.find((o) => o.b.label === 'Huge image').body.position.set(-14, 7, -6);
+    s.st = { ...s.st, done: s.st.done.filter((d) => d !== 'work') }; Object.assign(s.car, { v, vx: v }); const seen = [];
+    for (let i = 0; i < 300; i++) { seen.push(...s.step(1 / 60, { dir: { x: 1, z: Math.sin(i / 25) * .4 } }).map((e) => e.type)); if (s.st.done.includes('work')) break; assert.ok(s.car.x < 17.2, `escaped from ${x},${z}`); }
+    assert.ok(!seen.includes('boost') && !seen.includes('lost'), `${x},${z}: ${seen}`); assert.equal(s.board.id, 'work');
+  }
+});
+test('a cleared level always makes the jump, fast, slow or from a stop on the ramp', () => {
+  for (const x of [-10, 5, 9, 12, 14, 16, 16.8]) for (const z of [2.8, 4.6, 6.4]) for (const v of [0, 13]) for (const fps of [30, 60, 144]) {
+    const s = at('work', x, z); s.st = { ...s.st, done: ['start', 'skills', 'work'] }; s.blocks.list.filter((o) => o.b.kind === 'slow').forEach((o) => { o.body.position.set(-14, -15, 0); o.down = true; }); Object.assign(s.car, { v, vx: v }); const seen = [];
+    const t = play(s, () => ({ x: 1, z: 0 }), 8, (q) => q.board.id === 'tracks' && q.car.grounded, { fps, onEvent: (e) => seen.push(e.type) }); assert.ok(t !== null && !seen.includes('lost'), `${x},${z} at ${v}, ${fps} fps: ${s.board.id} ${s.car.x.toFixed(1)}`);
+  }
+});

@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { parseQuickAdd, formatPaise } from '../lib/quick-add.js';
-import { BALLOONS, BLOCKS, BOARDS, BOOSTS, BUGS, CANS, CARD, CHIPS, COILS, DOCK, FENCE, GATES, JUMP, KEYCAPS, LEAVES, LEDGE, LIFT, RAMPS, RINGS, ROADS, ROUNDS, SLOT, BOXES, inside, toRoad } from './layout.js';
+import { BALLOONS, BAR, BLOCKS, BOARDS, BOOSTS, BUGS, CANS, CARD, CHIPS, COILS, DOCK, FENCE, GATES, JUMP, KEYCAPS, LEAVES, LEDGE, LIFT, RAMPS, RINGS, ROADS, ROUNDS, SLOT, BOXES, inside, toRoad } from './layout.js';
 import { TASKS, verdict } from './sim.js';
 
 
@@ -177,6 +177,7 @@ export function buildWorld(scene, touch) {
   FENCE.forEach(([x0, z0, x1, z1]) => { const f = R('safespace'); f.add(mesh(geo.box(x1 - x0, .7, z1 - z0, .06), M.black, (x0 + x1) / 2, 5.35, (z0 + z1) / 2)); const pins = []; for (let z = z0 + .3; z < z1 - .1; z += .55) { const q = new THREE.BoxGeometry(.18, 1.7, .18); q.translate((x0 + x1) / 2, 5.95, z); pins.push(q); } if (pins.length) joined(f, pins, M.gold, true); });
 
   /* Strips that throw you forward: the pattern runs the way they push */
+  { const root = R('work'); const arm = new THREE.Group(); arm.position.set(BAR.x, 7.1, BAR.z1); const n = 9; const d = (BAR.z1 - BAR.z0) / n; for (let i = 0; i < n; i++) arm.add(mesh(geo.box(.26, .36, d, .05), i % 2 ? M.white : M.paint, 0, 0, -d * (i + .5))); arm.children.forEach((q) => { q.userData.keep = true; }); const l = lamp(0xff2a1a, BAR.x, 8, BAR.z1 + .4, .22); root.add(mesh(geo.box(.8, 1.7, .8, .1), M.steel, BAR.x, 6.85, BAR.z1 + .4), arm, l); world.bar = { arm, l, open: 0 }; }
   world.boosts = BOOSTS.map(({ rect: [x0, z0, x1, z1], y, a }) => { const [c, g] = canvas(64, 64); g.fillStyle = '#ff5a22'; g.fillRect(0, 0, 64, 64); g.fillStyle = '#fff3d0'; g.beginPath(); g.moveTo(8, 0); g.lineTo(28, 0); g.lineTo(52, 32); g.lineTo(28, 64); g.lineTo(8, 64); g.lineTo(32, 32); g.fill(); const t = tex(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set((x1 - x0) / (z1 - z0) * 1.6, 1); const flip = a > 1; const kick = RAMPS.find((r) => r.wedge && r.rect[0] < x1 && r.rect[2] > x0 && Math.abs(r.rect[1] - z0) < 1); const L = (kick ? kick.rect[0] : x1) - x0;
     const m = std(0xffffff, .5, 0, { map: t, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: .35 }); const o = mesh(new THREE.PlaneGeometry(L, z1 - z0).rotateX(-Math.PI / 2).rotateY(flip ? Math.PI : 0), m, x0 + L / 2, y + .045, (z0 + z1) / 2, false); scene.add(o); if (kick) { const w = kick.rect[2] - kick.rect[0]; const rise = kick.h(1) - kick.h(0); const up = mesh(new THREE.PlaneGeometry(Math.hypot(w, rise), z1 - z0).rotateX(-Math.PI / 2).rotateZ(Math.atan2(rise, w)), m, (kick.rect[0] + kick.rect[2]) / 2, y + rise / 2 + .05, (z0 + z1) / 2, false); scene.add(up); } return t; });
 

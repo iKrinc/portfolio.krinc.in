@@ -40,6 +40,8 @@ Third round:
 - [x] New logo: a K cut like a circuit trace, in the browser tab, phone icon and menu
 - [x] The game pauses on the board's screen when a level starts and when it is won, then goes back to the car
 - [x] Camera, dots and goal line stay on a level until everything in it is done, even from the next board
+- [x] Icarus runs straight into Crawlix, without a closing pause
+- [x] A bar shuts the jump until the work board is cleared. Once cleared, the jump always reaches the other side
 - [ ] Krishna promotes the build to production in Vercel
 
 Bugs those players found, now fixed and tested:

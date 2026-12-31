@@ -1,6 +1,6 @@
 // The rules and the driving. Knows nothing about drawing, so a test can play the whole game.
 import { checkUrl } from '../lib/url-checks.js';
-import { BALLOONS, BOARDS, BOOSTS, BOXES, BUGS, CARD, DOCK, FELL, GATES, JUMP, KEYCAPS, LEAVES, LEDGE, LIFT, RINGS, ROUNDS, SLOT, boardById, bugAt, ground, inside } from './layout.js';
+import { BALLOONS, BAR, BOARDS, BOOSTS, BOXES, BUGS, CARD, DOCK, FELL, GATES, JUMP, KEYCAPS, LEAVES, LEDGE, LIFT, RINGS, ROUNDS, SLOT, boardById, bugAt, ground, inside } from './layout.js';
 import { createBlocks } from './blocks.js';
 import { route } from './route.js';
 
@@ -34,14 +34,15 @@ export function createSim({ drop = 9 } = {}) {
     const k = input.keys; let gas = k ? k.y : 0; let steer = k ? k.x : 0; const stop = !!input.brake;
     if (input.dir) { const m = Math.hypot(input.dir.x, input.dir.z); if (m > .12) { const e = wrap(Math.atan2(input.dir.z, input.dir.x) - car.a); const back = Math.abs(e) > 2.7 && car.v < 1.5 && m < .6; gas = back ? -.6 : Math.abs(e) > .9 && car.v > 3.4 ? -.45 : Math.min(1, m) * (Math.abs(e) > 1.1 ? .5 : 1); /* brake into a tight turn instead of circling */ steer = back ? 0 : clamp(e * 2.6, -1, 1); } }
     const riding = lift.used && Math.abs(lift.y - lift.to) > .05; if (riding) { gas = 0; steer = 0; car.v *= 1 - ease(dt, 8); }
-    const strip = car.grounded && BOOSTS.find((b) => inside(b.rect, car.x, car.z) && Math.abs(car.y - b.y) < 2.2 && Math.cos(wrap(b.a - car.a)) > .1);
+    const strip = car.grounded && BOOSTS.find((b) => (!b.after || sim.st.done.includes(b.after)) && inside(b.rect, car.x, car.z) && Math.abs(car.y - b.y) < 2.2 && Math.cos(wrap(b.a - car.a)) > .1);
     if (strip) { car.v = Math.max(car.v, Math.min(strip.v, car.v + 70 * dt)); car.a += wrap(strip.a - car.a) * ease(dt, 7); steer *= .3; if (boosted !== strip) say('boost'); } boosted = strip;
     if (car.grounded) { car.v += gas * (gas * car.v < 0 ? 34 : 17) * dt - car.slope * 9 * dt * (gas || Math.abs(car.v) > .4 ? 1 : 0); car.v *= Math.exp(-dt * (stop ? 6 : gas ? 1.15 : 2.4)); car.v = clamp(car.v, -7, strip ? 17 : Math.max(13, Math.min(17, car.v - 9 * dt))); }
     car.turn += (steer - car.turn) * ease(dt, 11); if (car.grounded) car.a += car.turn * dt * clamp(car.v / 3, -1, 1) * (3.5 - Math.abs(car.v) * .08);
     const cx = Math.cos(car.a); const cz = Math.sin(car.a); const grip = car.grounded ? ease(dt, 7) : 0; car.vx += (cx * car.v - car.vx) * grip; car.vz += (cz * car.v - car.vz) * grip;
 
     // Board edges hold the car, except at the ledge you jump from.
-    const holds = (x, z) => { if (inside(JUMP.rect, x, z, .01) && z > JUMP.rect[1] + .75 && z < JUMP.rect[3] - .75) return true; const h = ground(x, z, car.y, lift.y); return (h !== null && h > car.y - (car.grounded ? 1.6 : 12)) || (sim.board.id === 'icarus' && x < LEDGE.x + 1 && z > LEDGE.z0 && z < LEDGE.z1); };
+    const open = sim.st.done.includes('work');
+    const holds = (x, z) => { if ((open || car.x > JUMP.rect[0]) && inside(JUMP.rect, x, z, .01) && z > JUMP.rect[1] + .75 && z < JUMP.rect[3] - .75) return true; const h = ground(x, z, car.y, lift.y); return (h !== null && h > car.y - (car.grounded ? 1.6 : 12)) || (sim.board.id === 'icarus' && x < LEDGE.x + 1 && z > LEDGE.z0 && z < LEDGE.z1); };
     const r = .75; let hit = 0;
     const nx = car.x + car.vx * dt; if (holds(nx + Math.sign(car.vx) * r, car.z)) car.x = nx; else { hit = Math.abs(car.vx); car.vx *= -.3; }
     const nz = car.z + car.vz * dt; if (holds(car.x, nz + Math.sign(car.vz) * r)) car.z = nz; else { hit = Math.max(hit, Math.abs(car.vz)); car.vz *= -.3; }
@@ -50,12 +51,13 @@ export function createSim({ drop = 9 } = {}) {
     const solid = ([x0, z0, x1, z1]) => { const ox = car.x - clamp(car.x, x0, x1); const oz = car.z - clamp(car.z, z0, z1); const d = Math.hypot(ox, oz); if (d >= .85) return; if (d > .001) push(ox / d, oz / d, .85 - d); else { const e = [car.x - x0, x1 - car.x, car.z - z0, z1 - car.z]; const m = e.indexOf(Math.min(...e)); push([-1, 1, 0, 0][m], [0, 0, -1, 1][m], e[m] + .85); } };
     for (const b of BOXES) if (Math.abs(car.y - b.y) < 1.4) solid(b.r);
     for (const o of ROUNDS) if (Math.abs(car.y - o.y) < 1.4) { const ox = car.x - o.x; const oz = car.z - o.z; const d = Math.hypot(ox, oz) || .01; if (d < .85 + o.r) push(ox / d, oz / d, .85 + o.r - d, o.kick); }
+    if (sim.board.id === 'work' && !open) solid([BAR.x - .2, BAR.z0, BAR.x + .2, BAR.z1]);
     if (sim.board.id === 'safespace') GATES.forEach((g, i) => { if (sim.st.gates[i] !== 'open') solid([g.x - .2, g.z - 2.4, g.x + .2, g.z + 2.4]); });
 
     // Up and down.
     const h = ground(car.x, car.z, car.y, lift.y); const before = car.y;
     if (car.grounded && h !== null && h >= car.y - .32) { car.y = h; const climb = (h - before) / dt; car.vy = clamp(climb, -14, 9); }
-    else { if (car.grounded) { car.grounded = false; car.vy = Math.max(0, car.vy); } car.vy -= 34 * dt; car.y += car.vy * dt; const f = ground(car.x, car.z, before, lift.y); if (f !== null && car.y <= f) { car.y = f; if (car.vy < -9) say('land', { hard: -car.vy }); car.vy = 0; car.grounded = true; } }
+    else { if (car.grounded) { car.grounded = false; car.vy = Math.max(0, car.vy); if (car.vx > .5 && inside(JUMP.rect, car.x, car.z, .6) && car.x < JUMP.rect[0] + 1.5) { car.vx = Math.max(car.vx, 16); car.v = Math.max(car.v, 16); car.vy = Math.max(car.vy, 6); car.vz *= .4; } /* a cleared level always gets you across, even from a standstill on the ramp */ } car.vy -= 34 * dt; car.y += car.vy * dt; const f = ground(car.x, car.z, before, lift.y); if (f !== null && car.y <= f) { car.y = f; if (car.vy < -9) say('land', { hard: -car.vy }); car.vy = 0; car.grounded = true; } }
     if (sim.board.id === 'icarus' && car.x < LEDGE.x) { sim.mode = 'fall'; car.vx = -7; car.vz *= .3; car.vy = 3; car.grounded = false; say('jump'); return; }
     if (car.y < -14 || (car.y < -1.2 && inside(JUMP.rect, car.x, car.z, 2))) { place('work'); [car.x, car.z, car.a] = JUMP.retry; say('lost'); return; }
     const a = ground(car.x + cx * .7, car.z + cz * .7, car.y + .6, lift.y) ?? car.y; const b = ground(car.x - cx * .7, car.z - cz * .7, car.y + .6, lift.y) ?? car.y; const want = car.grounded && Math.abs(a - b) < 1.6 ? (a - b) / 1.4 : 0; car.slope += (want - car.slope) * ease(dt, 14); car.gas = gas; car.spin -= (car.v * dt) / .34;
