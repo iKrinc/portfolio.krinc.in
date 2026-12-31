@@ -5,7 +5,15 @@ Paused on purpose: pick the interface first, then fix lag, then do the data upda
 ## 1. Choose the interface (now)
 - [x] Review the live site and the paper-mat draft
 - [x] Three playable 3D samples: Drive, Take apart, Fall
+- [x] Fourth sample: Krinc Town, a playable pixel-art town (6 stamps, 8 bugs to catch, 12 gears)
 - [ ] Krishna picks one, or a mix
+
+### 3D rendering steps (only if a 3D sample is picked; pause after each)
+- [x] 1. Studio environment light, with a before/after switch and frame-rate readout
+- [ ] 2. Physical materials, fine surface detail, clearcoat
+- [ ] 3. Contact shadows and a soft key light
+- [ ] 4. Depth of field
+- [ ] 5. Selective bloom and ACES tone mapping
 
 ## 2. Build it, without lag
 - [ ] Build the chosen direction
